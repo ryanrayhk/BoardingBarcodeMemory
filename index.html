@@ -321,65 +321,65 @@ hello</textarea>
   <script>
 window.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
-  const inputs = document.querySelectorAll('input, select');
+  const fields = Array.from(document.querySelectorAll('input, select')).filter(
+    el => el.type !== 'checkbox' && el.type !== 'button' && el.type !== 'submit'
+  );
 
-  // Map friendly URL parameter names to field positions
-  const keyMap = {
-    first: 0,
-    last: 1,
-    ref: 2,
-    from: 3,
-    to: 4,
-    op: 5,
-    num: 6,
-    date: 7,
-    day: 8,
-    class: 9,
-    seat: 10,
-    index: 11,
-    ec: 12,
-    size: 13,
-    format: 14
-  };
+  const controls = [];
 
-  // 1. Load values from URL if present (overrides hardcoded defaults)
-  Object.entries(keyMap).forEach(([paramName, idx]) => {
-    if (params.has(paramName) && inputs[idx]) {
-      inputs[idx].value = params.get(paramName);
-    }
-  });
+  // 1. Create a checkbox next to each field and load URL values if present
+  fields.forEach((field, idx) => {
+    const key = field.id || field.name || `f${idx}`;
 
-  // Also support direct field_0, field_1... parameters just in case
-  inputs.forEach((el, idx) => {
-    const key = el.id || el.name || `field_${idx}`;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.title = 'Include this field in URL';
+    cb.style.marginLeft = '8px';
+    cb.style.cursor = 'pointer';
+
+    // If URL has this parameter, populate the field and check the box
     if (params.has(key)) {
-      el.value = params.get(key);
+      field.value = params.get(key);
+      cb.checked = true;
     }
+
+    // Insert checkbox right after the input/select element
+    field.insertAdjacentElement('afterend', cb);
+    controls.push({ key, field, cb });
   });
 
-  // 2. Redraw the barcode using the loaded/hardcoded values
-  inputs.forEach(el => {
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-
-  // 3. Automatically update the URL bar whenever you edit any field
+  // 2. Sync only checked fields into the URL bar
   const syncUrl = () => {
     const newParams = new URLSearchParams();
-    Object.entries(keyMap).forEach(([paramName, idx]) => {
-      if (inputs[idx] && inputs[idx].value !== '') {
-        newParams.set(paramName, inputs[idx].value);
+    controls.forEach(({ key, field, cb }) => {
+      if (cb.checked && field.value !== '') {
+        newParams.set(key, field.value);
       }
     });
-    window.history.replaceState({}, '', `${window.location.pathname}?${newParams.toString()}`);
+    const query = newParams.toString();
+    const newUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+    window.history.replaceState({}, '', newUrl);
   };
 
-  inputs.forEach(el => {
-    el.addEventListener('input', syncUrl);
-    el.addEventListener('change', syncUrl);
+  // 3. Attach listeners so toggling a checkbox or typing updates the URL immediately
+  controls.forEach(({ field, cb }) => {
+    cb.addEventListener('change', syncUrl);
+    field.addEventListener('input', () => {
+      if (cb.checked) syncUrl();
+    });
+    field.addEventListener('change', () => {
+      if (cb.checked) syncUrl();
+    });
+  });
+
+  // 4. Trigger existing generator events so the barcode renders with loaded/hardcoded values
+  fields.forEach(field => {
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
   });
 });
 </script>
+
 
 </body>
 </html>
