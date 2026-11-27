@@ -274,13 +274,13 @@ input, #classSel {
 <span class="unimpCol tlabel">Booking-Ref</span><br>
 <input id="bookRefEd" class="unimpCol" type="text" value="XYZ123" oninput="formatField('bookRef', true)"><br>
 <span class="tlabel">From</span><br>
-<input id="fromEd" type="text" value="ZRH" oninput="formatField('from', true)"><br>
+<input id="fromEd" type="text" value="HKG" oninput="formatField('from', true)"><br>
 <span class="tlabel">To</span><br>
 <input id="toEd" type="text" value="SFO" oninput="formatField('to', true)"><br>
 <span class="tlabel">Flight Operator</span><br>
-<input id="fOpEd" type="text" value="BA" oninput="formatField('fOp',true)"><br>
+<input id="fOpEd" type="text" value="XX" oninput="formatField('fOp',true)"><br>
 <span class="tlabel">Flight Number</span><br>
-<input id="fNumEd" type="text" value="1234" oninput="formatField('fNum', true)"><br>
+<input id="fNumEd" type="text" value="999" oninput="formatField('fNum', true)"><br>
 <span class="tlabel">Date</span><br>
 <input id="dateEd" type="date" oninput="readDate(true)"><br>
 <span class="unimpCol tlabel">Day in year</span><br>
@@ -308,15 +308,78 @@ hello</textarea>
   <option value="3">3</option>
 </select>
 <br><span class="unimpCol">Symbol-Size</span>
-<input id="symSize" type="number" class="unimpCol" onchange="update()" value="11">
+<input id="symSize" type="number" class="unimpCol" onchange="update()" value="6">
 <br><select id="codeTypeSel" class="unimpCol" onchange="typeUpdate()">
-  <option value="0">aztec</option>
   <option value="1">pdf417</option>
+  <option value="0">aztec</option>
 </select>
 
 <br><br>
 <!-- <div id="theimg"></div> -->
  <img id="theimg2">   
  <canvas id="theimg3"></canvas>
+  <script>
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const inputs = document.querySelectorAll('input, select');
+
+  // Map friendly URL parameter names to field positions
+  const keyMap = {
+    first: 0,
+    last: 1,
+    ref: 2,
+    from: 3,
+    to: 4,
+    op: 5,
+    num: 6,
+    date: 7,
+    day: 8,
+    class: 9,
+    seat: 10,
+    index: 11,
+    ec: 12,
+    size: 13,
+    format: 14
+  };
+
+  // 1. Load values from URL if present (overrides hardcoded defaults)
+  Object.entries(keyMap).forEach(([paramName, idx]) => {
+    if (params.has(paramName) && inputs[idx]) {
+      inputs[idx].value = params.get(paramName);
+    }
+  });
+
+  // Also support direct field_0, field_1... parameters just in case
+  inputs.forEach((el, idx) => {
+    const key = el.id || el.name || `field_${idx}`;
+    if (params.has(key)) {
+      el.value = params.get(key);
+    }
+  });
+
+  // 2. Redraw the barcode using the loaded/hardcoded values
+  inputs.forEach(el => {
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  // 3. Automatically update the URL bar whenever you edit any field
+  const syncUrl = () => {
+    const newParams = new URLSearchParams();
+    Object.entries(keyMap).forEach(([paramName, idx]) => {
+      if (inputs[idx] && inputs[idx].value !== '') {
+        newParams.set(paramName, inputs[idx].value);
+      }
+    });
+    window.history.replaceState({}, '', `${window.location.pathname}?${newParams.toString()}`);
+  };
+
+  inputs.forEach(el => {
+    el.addEventListener('input', syncUrl);
+    el.addEventListener('change', syncUrl);
+  });
+});
+</script>
+
 </body>
 </html>
