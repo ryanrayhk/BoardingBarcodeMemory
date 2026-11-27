@@ -1,7 +1,9 @@
 # BoardingBarcode
 
 Main purpose: Don't edit again after reload
+
 And: share the URL with the edited version
+
 Fork from https://shooshx.github.io/BoardingBarcode
 
 Allows you to create any board pass barcode using a simple web interface:
